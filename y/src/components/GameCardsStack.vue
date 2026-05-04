@@ -2,9 +2,11 @@
   <div class="cards">
     <GameCard
       v-for="(card, index) in cards"
-      :key="card"
-      :card="card"
+      :key="card.id"
+      :card="card.label"
       :is-current="index === 0"
+      :auto-play="autoPlay"
+      :auto-play-delay="autoPlayDelay"
       @cardAccepted="$emit('cardAccepted');"
       @cardRejected="$emit('cardRejected');"
       @cardSkipped="$emit('cardSkipped');"
@@ -26,6 +28,14 @@ export default {
     cards: {
       type: Array,
       required: true
+    },
+    autoPlay: {
+      type: Boolean,
+      default: false
+    },
+    autoPlayDelay: {
+      type: Number,
+      default: 1200
     }
   }
 };

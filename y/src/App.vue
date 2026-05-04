@@ -1,7 +1,9 @@
 <template>
-  <div id="app">
+  <div id="app" style="height: 400vh;">
 		<GameCardsStack
 			:cards="visibleCards"
+      :auto-play="autoPlayEnabled"
+      :auto-play-delay="autoPlayDelay"
 			@cardAccepted="handleCardAccepted"
 			@cardRejected="handleCardRejected"
 			@cardSkipped="handleCardSkipped"
@@ -22,7 +24,14 @@ export default {
 
   data() {
     return {
-      visibleCards: ["Test", "Vue.js", "Webpack"]
+      autoPlayEnabled: true,
+      autoPlayDelay: 1200,
+      nextCardId: 3,
+      visibleCards: [
+        { id: 0, label: "Test" },
+        { id: 1, label: "Vue.js" },
+        { id: 2, label: "Webpack" }
+      ]
     };
   },
 
@@ -37,7 +46,16 @@ export default {
       console.log("handleCardSkipped");
     },
     removeCardFromDeck() {
-      this.visibleCards.shift();
+      const removedCard = this.visibleCards.shift();
+
+      if (!removedCard) {
+        return;
+      }
+
+      this.visibleCards.push({
+        id: this.nextCardId++,
+        label: removedCard.label
+      });
     }
   }
 };

@@ -18,6 +18,15 @@ import interact from "interact.js";
 const ACCEPT_CARD = "cardAccepted";
 const REJECT_CARD = "cardRejected";
 const SKIP_CARD = "cardSkipped";
+const AUTO_PLAY_SEQUENCE = [REJECT_CARD, ACCEPT_CARD];
+let autoPlaySequenceIndex = 0;
+
+function getNextAutoPlayInteraction() {
+  const interaction = AUTO_PLAY_SEQUENCE[autoPlaySequenceIndex];
+  autoPlaySequenceIndex =
+    (autoPlaySequenceIndex + 1) % AUTO_PLAY_SEQUENCE.length;
+  return interaction;
+}
 
 export default {
   static: {
@@ -36,6 +45,14 @@ export default {
     isCurrent: {
       type: Boolean,
       required: true
+    },
+    autoPlay: {
+      type: Boolean,
+      default: false
+    },
+    autoPlayDelay: {
+      type: Number,
+      default: 1200
     }
   },
 
@@ -44,6 +61,7 @@ export default {
       isShowing: true,
       isInteractAnimating: true,
       isInteractDragged: null,
+      autoPlayTimeoutId: null,
       interactPosition: {
         x: 0,
         y: 0,
@@ -63,6 +81,18 @@ export default {
     }
   },
 
+  watch: {
+    isCurrent() {
+      this.syncAutoPlay();
+    },
+    autoPlay() {
+      this.syncAutoPlay();
+    },
+    autoPlayDelay() {
+      this.syncAutoPlay();
+    }
+  },
+
   mounted() {
     const element = this.$refs.interactElement;
 
@@ -70,6 +100,7 @@ export default {
       axis: "x",
       onstart: () => {
         this.isInteractAnimating = false;
+        this.clearAutoPlayTimer();
       },
 
       onmove: event => {
@@ -99,13 +130,35 @@ export default {
         else this.resetCardPosition();
       }
     });
+
+    this.syncAutoPlay();
   },
 
   beforeDestroy() {
+    this.clearAutoPlayTimer();
     interact(this.$refs.interactElement).unset();
   },
 
   methods: {
+    syncAutoPlay() {
+      this.clearAutoPlayTimer();
+
+      if (!this.autoPlay || !this.isCurrent || this.isInteractDragged) {
+        return;
+      }
+
+      this.autoPlayTimeoutId = setTimeout(() => {
+        this.playCard(getNextAutoPlayInteraction());
+      }, this.autoPlayDelay);
+    },
+
+    clearAutoPlayTimer() {
+      if (this.autoPlayTimeoutId) {
+        clearTimeout(this.autoPlayTimeoutId);
+        this.autoPlayTimeoutId = null;
+      }
+    },
+
     hideCard() {
       setTimeout(() => {
         this.isShowing = false;
@@ -114,12 +167,17 @@ export default {
     },
 
     playCard(interaction) {
+      if (this.isInteractDragged) {
+        return;
+      }
+
       const {
         interactOutOfSightXCoordinate,
         interactOutOfSightYCoordinate,
         interactMaxRotation
       } = this.$options.static;
 
+      this.clearAutoPlayTimer();
       this.interactUnsetElement();
 
       switch (interaction) {
